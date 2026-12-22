@@ -15,6 +15,38 @@ public final class TooltipSelfTest {
         List<String> actual = TooltipSections.filter(source, x -> x, keys, "native-slot"::equals);
         if (!actual.equals(List.of(expected))) throw new AssertionError("Expected " + List.of(expected) + "; got " + actual);
     }
+    private static void testLayout() {
+        if (TooltipLayout.scaleFor(320, 240, 100, 120) != 1f)
+            throw new AssertionError("Fitting tooltip shrank");
+        if (TooltipLayout.scaleFor(320, 240, 312, 232) != 1f)
+            throw new AssertionError("Exact fit shrank");
+        if (TooltipLayout.clamp(320, 100, 50, 1f) != 50)
+            throw new AssertionError("Native fitting placement changed");
+        if (TooltipLayout.clamp(320, 100, -10, 1f) != 9)
+            throw new AssertionError("Offscreen left not corrected");
+        if (TooltipLayout.clamp(320, 100, 300, 1f) != 211)
+            throw new AssertionError("Offscreen right not corrected");
+        if (TooltipLayout.clamp(320, 312, 999, 1f) != 4)
+            throw new AssertionError("Exact fit not clamped");
+        java.util.Random random = new java.util.Random(42);
+        for (int i = 0; i < 10000; i++) {
+            int sw = 80 + random.nextInt(1600), sh = 60 + random.nextInt(900);
+            int w = 1 + random.nextInt(4000), h = 1 + random.nextInt(4000);
+            float scale = TooltipLayout.scaleFor(sw, sh, w, h);
+            boolean oversized = w + 8 > sw || h + 8 > sh;
+            if (!(scale > 0 && scale <= 1) || oversized != (scale < 1))
+                throw new AssertionError("Invalid scale");
+            int x = TooltipLayout.clamp(sw, w, random.nextInt(sw * 4) - sw, scale);
+            int y = TooltipLayout.clamp(sh, h, random.nextInt(sh * 4) - sh, scale);
+            int margin = oversized ? 5 : 0;
+            if (x - 4.0 * scale < margin - 0.0001 || y - 4.0 * scale < margin - 0.0001
+                    || x + (w + 4.0) * scale > sw - margin + 0.0001
+                    || y + (h + 4.0) * scale > sh - margin + 0.0001)
+                throw new AssertionError("Tooltip outside viewport: " + sw + "x" + sh
+                        + " tooltip " + w + "x" + h + " scale " + scale + " pos " + x + "," + y);
+        }
+    }
+
     public static void main(String[] args) {
         var lore = List.of("name", start(DEFAULT), "hint", end(DEFAULT), "rarity",
                 start(SHIFT), "spell", end(SHIFT), start(CTRL), "artifact", end(CTRL),
@@ -50,6 +82,18 @@ public final class TooltipSelfTest {
         expectSlot(List.of("name", "native-slot", hide, hide, "footer"), List.of(), "name", "footer");
         expectSlot(List.of("name", "native-slot", "prefix " + hide), List.of(),
                 "name", "native-slot", "prefix " + hide);
+        String noScale = TooltipSections.DISABLE_AUTO_SCALE;
+        expect(List.of("name", noScale, "ordinary"), List.of(), "name", "ordinary");
+        expect(List.of("name", start(SHIFT), noScale, "spell", end(SHIFT), "footer"),
+                List.of(), "name", "footer");
+        expect(List.of("name", start(SHIFT), noScale, "spell", end(SHIFT), "footer"),
+                List.of(SHIFT), "name", "spell", "footer");
+        expectSlot(List.of("name", "native-slot", noScale, hide, "attributes"),
+                List.of(), "name", "attributes");
+        expect(List.of("name", start(SHIFT), noScale, "unclosed"),
+                List.of(), "name", "unclosed");
+        expect(List.of("name", "prefix " + noScale), List.of(), "name", "prefix " + noScale);
+        testLayout();
         KeyOrder order = new KeyOrder();
         order.update(EnumSet.of(CTRL));
         order.update(EnumSet.of(CTRL, SHIFT));
@@ -59,6 +103,6 @@ public final class TooltipSelfTest {
         if (!order.pressed().equals(List.of(SHIFT, CTRL))) throw new AssertionError("Repress priority incorrect");
         order.clear();
         if (!order.pressed().isEmpty()) throw new AssertionError("Failed to clear");
-        System.out.println("Tooltip parser and key order: all 24 checks passed.");
+        System.out.println("Tooltip parser, key order and layout checks passed.");
     }
 }

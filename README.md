@@ -45,7 +45,7 @@ Lore:
 - Une touche sans section ne masque pas DEFAULT.
 - Plusieurs blocs d'une même section sont autorisés; pas de blocs imbriqués.
 - Une description mal fermée, imbriquée ou dont les balises ne correspondent pas est affichée intégralement, sans les balises reconnues; le contenu n'est jamais perdu.
-- Les objets normaux ne sont pas modifiés.
+- Les objets sans balises conservent leur contenu normal; le redimensionnement automatique reste actif.
 - Alt+Tab et les autres raccourcis ne sont pas interceptés.
 
 Sans le mod, Minecraft affiche le lore brut, balises incluses. Le mod ne filtre pas l'index de recherche au chargement du jeu; seul le tooltip en GUI est filtré.
@@ -73,8 +73,33 @@ Options:
   HideFlags: true
 ```
 
+## Redimensionnement automatique (1.2.0)
+
+Les tooltips d'items sont mesurés après le filtrage des pages et la préparation Forge.
+Si le tooltip tient à sa position native, le rendu reste inchangé. S'il tient dans
+l'écran mais déborde à sa position native, il est repositionné. Si ses dimensions
+dépassent l'écran, le tooltip entier (texte, fond et icônes) est réduit de manière
+proportionnelle, avec une marge de 5 pixels GUI. L'échelle est recalculée à chaque
+affichage, notamment au changement de page ou de résolution. Il n'y a pas de
+configuration client.
+
+Pour exclure un item du repositionnement et du redimensionnement automatiques :
+
+```yaml
+Lore:
+  - '[[TFOT:DISABLE_AUTO_SCALE]]'
+  - '&7Un grimoire'
+```
+
+La directive est globale, invisible et reconnue dans le lore d'origine, même
+dans une page masquée. Les items exclus retrouvent leur rendu natif, qui peut
+déborder. Les tooltips non associés à un item par le rendu Forge ne sont pas
+concernés. Le mod conserve le rendu et les événements de couleur Forge; les
+interfaces de mods qui dessinent elles-mêmes leur tooltip peuvent nécessiter
+une compatibilité spécifique.
+
 ## Build
 
-Java 17, Gradle 8.7, Forge 47.4.0. `gradle build` exécute aussi les tests du parseur et de la priorité des touches. JAR disponible dans `build/libs/` et dans les artefacts GitHub Actions.
+Java 17, Gradle 8.7, Forge 47.4.0. `gradle build` exécute aussi les tests du parseur, de la priorité des touches et de la géométrie du tooltip. JAR disponible dans `build/libs/` et dans les artefacts GitHub Actions.
 
 Installation: placer uniquement sur le client dans `mods/`. Le serveur n'a pas besoin du mod. À valider en jeu avec les écrans et autres mods de TFOT.

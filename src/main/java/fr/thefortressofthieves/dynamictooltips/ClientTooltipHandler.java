@@ -7,8 +7,12 @@ import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
@@ -71,6 +75,26 @@ public final class ClientTooltipHandler {
     private static boolean isCuriosSlotLine(Component line) {
         return line.getContents() instanceof TranslatableContents contents
                 && "curios.tooltip.slot".equals(contents.getKey());
+    }
+
+    /**
+     * Inspect the original lore, not the filtered page. Called only when the
+     * rendered tooltip actually needs to move or shrink.
+     */
+    public static boolean isAutoScaleDisabled(ItemStack stack) {
+        CompoundTag display = stack.getTagElement("display");
+        if (display == null) return false;
+        ListTag lore = display.getList("Lore", Tag.TAG_STRING);
+        for (int i = 0; i < lore.size(); i++) {
+            try {
+                Component line = Component.Serializer.fromJson(lore.getString(i));
+                if (line != null && TooltipSections.DISABLE_AUTO_SCALE.equals(
+                        ChatFormatting.stripFormatting(line.getString()))) return true;
+            } catch (com.google.gson.JsonParseException ignored) {
+                // Invalid lore cannot enable a directive.
+            }
+        }
+        return false;
     }
 
     private ClientTooltipHandler() {}
