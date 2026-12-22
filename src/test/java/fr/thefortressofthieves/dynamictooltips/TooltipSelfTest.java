@@ -47,7 +47,25 @@ public final class TooltipSelfTest {
         }
     }
 
+    private static void testValueTokens() {
+        var matcher = TooltipValueTokens.TOKEN.matcher("Réserve : [[TFOT:VALUE:tfot_test_souls]]/100");
+        if (!matcher.find() || !matcher.group(1).equals("tfot_test_souls") || matcher.find())
+            throw new AssertionError("Invalid inline value marker");
+        if (TooltipValueTokens.TOKEN.matcher("[[TFOT:SHIFT:START]]").find()
+                || TooltipValueTokens.TOKEN.matcher("[[TFOT:VALUE:global.secret]]").find()
+                || TooltipValueTokens.validKey("caster.secret")
+                || TooltipValueTokens.validKey("x".repeat(65)))
+            throw new AssertionError("Unexpected token or unsafe key accepted");
+        var source = List.of("[[TFOT:DEFAULT:START]]", "History", "[[TFOT:DEFAULT:END]]",
+                "[[TFOT:SHIFT:START]]", "Reserve [[TFOT:VALUE:tfot_test_souls]]/100",
+                "[[TFOT:SHIFT:END]]", "MYTHIQUE");
+        expect(source, List.of(), "History", "MYTHIQUE");
+        expect(source, List.of(TooltipSections.Mode.SHIFT),
+                "Reserve [[TFOT:VALUE:tfot_test_souls]]/100", "MYTHIQUE");
+    }
+
     public static void main(String[] args) {
+        testValueTokens();
         var lore = List.of("name", start(DEFAULT), "hint", end(DEFAULT), "rarity",
                 start(SHIFT), "spell", end(SHIFT), start(CTRL), "artifact", end(CTRL),
                 start(ALT), "story", end(ALT), start(TAB), "stats", end(TAB),

@@ -65,6 +65,7 @@ public final class ClientTooltipHandler {
         List<Component> filtered = TooltipSections.filter(lines,
                 line -> ChatFormatting.stripFormatting(line.getString()), KEYS.pressed(),
                 ClientTooltipHandler::isCuriosSlotLine);
+        filtered = ClientTooltipValues.render(filtered);
         if (filtered != lines) {
             lines.clear();
             lines.addAll(filtered);
