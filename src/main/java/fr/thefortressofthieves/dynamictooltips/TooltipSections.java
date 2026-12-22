@@ -4,10 +4,12 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /** Pure parsing/filtering: never writes to the item or to the source list. */
 final class TooltipSections {
     enum Mode { DEFAULT, SHIFT, CTRL, ALT, TAB }
+    static final String HIDE_CURIOS_SLOT = "[[TFOT:HIDE_CURIOS_SLOT]]";
     private record Marker(Mode mode, boolean start) {}
     private record Line<T>(T value, Mode section) {}
 
@@ -26,15 +28,25 @@ final class TooltipSections {
      * all content is visible, but recognized control markers remain hidden.
      */
     static <T> List<T> filter(List<T> input, Function<T, String> text, List<Mode> pressed) {
+        return filter(input, text, pressed, line -> false);
+    }
+
+    static <T> List<T> filter(List<T> input, Function<T, String> text, List<Mode> pressed,
+                              Predicate<T> isCuriosSlotLine) {
         if (input.isEmpty()) return input;
         boolean found = false;
-        // Avoid allocating a replacement list for regular items.
+        boolean hideCuriosSlot = false;
+        // Global directives are recognized even inside a currently hidden section.
         for (T line : input) {
-            if (marker(text.apply(line)) != null) {
+            String value = text.apply(line);
+            if (HIDE_CURIOS_SLOT.equals(value)) {
                 found = true;
+                hideCuriosSlot = true;
                 break;
             }
+            if (!found && marker(value) != null) found = true;
         }
+        // Avoid allocating a replacement list for regular items.
         if (!found) return input;
 
         List<Line<T>> parsed = new ArrayList<>(input.size());
@@ -42,7 +54,11 @@ final class TooltipSections {
         Mode section = null;
         boolean invalid = false;
         for (T line : input) {
-            Marker token = marker(text.apply(line));
+            String value = text.apply(line);
+            if (HIDE_CURIOS_SLOT.equals(value) || (hideCuriosSlot && isCuriosSlotLine.test(line))) {
+                continue;
+            }
+            Marker token = marker(value);
             if (token == null) {
                 parsed.add(new Line<>(line, section));
             } else if (token.start()) {

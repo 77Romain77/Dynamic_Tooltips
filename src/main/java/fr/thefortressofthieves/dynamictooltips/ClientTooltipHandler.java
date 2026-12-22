@@ -8,6 +8,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
@@ -50,18 +51,26 @@ public final class ClientTooltipHandler {
     @SubscribeEvent
     public static void onKeyReleased(ScreenEvent.KeyReleased.Pre event) { updateKeys(); }
 
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    // Curios adds its slot label at normal priority; filter after it has run.
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onTooltip(ItemTooltipEvent event) {
         // Do not filter the startup search index or other non-GUI tooltip queries.
         if (event.getEntity() == null || Minecraft.getInstance().screen == null) return;
         List<Component> lines = event.getToolTip();
         updateKeys();
         List<Component> filtered = TooltipSections.filter(lines,
-                line -> ChatFormatting.stripFormatting(line.getString()), KEYS.pressed());
+                line -> ChatFormatting.stripFormatting(line.getString()), KEYS.pressed(),
+                ClientTooltipHandler::isCuriosSlotLine);
         if (filtered != lines) {
             lines.clear();
             lines.addAll(filtered);
         }
+    }
+
+    // Match the native translation key only; do not remove user-authored text or attributes.
+    private static boolean isCuriosSlotLine(Component line) {
+        return line.getContents() instanceof TranslatableContents contents
+                && "curios.tooltip.slot".equals(contents.getKey());
     }
 
     private ClientTooltipHandler() {}

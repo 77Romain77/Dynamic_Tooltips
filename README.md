@@ -50,6 +50,29 @@ Lore:
 
 Sans le mod, Minecraft affiche le lore brut, balises incluses. Le mod ne filtre pas l'index de recherche au chargement du jeu; seul le tooltip en GUI est filtré.
 
+## Masquer la ligne de slot Curios (1.1.0)
+
+Ajoute cette directive sur sa propre ligne dans le lore pour masquer uniquement la ligne native
+`Slot: ...` de Curios, quel que soit le nom du slot ou la langue du joueur :
+
+```yaml
+Lore:
+  - '[[TFOT:HIDE_CURIOS_SLOT]]'
+  - '&7Un grimoire'
+```
+
+La directive est globale, même si elle se trouve dans une page non affichée. Elle n'est jamais
+affichée et fonctionne aussi sans pages. Les objets sans cette balise conservent leur tooltip
+normal. Le mod reconnaît la clé de traduction native `curios.tooltip.slot`, pas le texte visible.
+Aucune dépendance Curios n'est nécessaire et les attributs ou le NBT de l'item ne sont pas modifiés.
+
+Pour masquer les attributs dans MythicMobs (1.20.1), utilise séparément :
+
+```yaml
+Options:
+  HideFlags: true
+```
+
 ## Build
 
 Java 17, Gradle 8.7, Forge 47.4.0. `gradle build` exécute aussi les tests du parseur et de la priorité des touches. JAR disponible dans `build/libs/` et dans les artefacts GitHub Actions.
