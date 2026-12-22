@@ -8,19 +8,19 @@ version="${mod_version}"
 displayName="${mod_name}"
 authors="${mod_authors}"
 displayTest="IGNORE_ALL_VERSION"
-description='''Client-only dynamic item lore sections for TFOT.
-No server installation or gameplay/network changes required.'''
+description='''Dynamic item lore sections for TFOT.
+Static tooltips work client-only. Optional server support displays read-only player variables.'''
 
 [[dependencies.${mod_id}]]
 modId="forge"
 mandatory=true
 versionRange="[47,48)"
 ordering="NONE"
-side="CLIENT"
+side="BOTH"
 
 [[dependencies.${mod_id}]]
 modId="minecraft"
 mandatory=true
 versionRange="[1.20.1,1.20.2)"
 ordering="NONE"
-side="CLIENT"
+side="BOTH"
