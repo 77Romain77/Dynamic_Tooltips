@@ -10,6 +10,7 @@ import java.util.function.Predicate;
 final class TooltipSections {
     enum Mode { DEFAULT, SHIFT, CTRL, ALT, TAB }
     static final String HIDE_CURIOS_SLOT = "[[TFOT:HIDE_CURIOS_SLOT]]";
+    static final String DISABLE_AUTO_SCALE = "[[TFOT:DISABLE_AUTO_SCALE]]";
     private record Marker(Mode mode, boolean start) {}
     private record Line<T>(T value, Mode section) {}
 
@@ -44,7 +45,7 @@ final class TooltipSections {
                 hideCuriosSlot = true;
                 break;
             }
-            if (!found && marker(value) != null) found = true;
+            if (!found && (DISABLE_AUTO_SCALE.equals(value) || marker(value) != null)) found = true;
         }
         // Avoid allocating a replacement list for regular items.
         if (!found) return input;
@@ -55,7 +56,8 @@ final class TooltipSections {
         boolean invalid = false;
         for (T line : input) {
             String value = text.apply(line);
-            if (HIDE_CURIOS_SLOT.equals(value) || (hideCuriosSlot && isCuriosSlotLine.test(line))) {
+            if (HIDE_CURIOS_SLOT.equals(value) || DISABLE_AUTO_SCALE.equals(value)
+                    || (hideCuriosSlot && isCuriosSlotLine.test(line))) {
                 continue;
             }
             Marker token = marker(value);
