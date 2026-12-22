@@ -2,6 +2,7 @@ plugins {
     id 'eclipse'
     id 'idea'
     id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+    id 'org.spongepowered.mixin' version '0.7-SNAPSHOT'
 }
 version = mod_version
 group = mod_group_id
@@ -17,7 +18,15 @@ minecraft {
         }
     }
 }
+mixin {
+    add sourceSets.main, 'tfot_dynamic_tooltips.refmap.json'
+    config 'tfot_dynamic_tooltips.mixins.json'
+}
+repositories {
+    maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+}
 dependencies {
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 }
 tasks.named('processResources', ProcessResources).configure {
@@ -32,4 +41,7 @@ tasks.register('tooltipTests', JavaExec) {
     mainClass = 'fr.thefortressofthieves.dynamictooltips.TooltipSelfTest'
 }
 tasks.named('check').configure { dependsOn tooltipTests }
+jar {
+    manifest { attributes('MixinConfigs': 'tfot_dynamic_tooltips.mixins.json') }
+}
 jar.finalizedBy('reobfJar')
