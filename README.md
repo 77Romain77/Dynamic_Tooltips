@@ -1,6 +1,6 @@
 # TFOT Dynamic Tooltips
 
-Mod Forge 1.20.1 exclusivement client-side, sans dépendance à Curios, MythicMobs ou CustomNPCs. Les sections sont configurées dans le lore de chaque item, quel que soit le système qui le crée. Le mod ne modifie ni l'objet, ni son NBT, ni les échanges serveur. Aucun nouveau raccourci ni paquet réseau.
+Mod Forge 1.20.1 : les sections et le redimensionnement fonctionnent exclusivement côté client, sans dépendance à Curios, MythicMobs ou CustomNPCs. Depuis 1.3.0, une installation serveur facultative permet de synchroniser les variables numériques personnelles de MythicMobs. Les sections sont configurées dans le lore de chaque item, quel que soit le système qui le crée. Le mod ne modifie ni l'objet, ni son NBT, ni les échanges serveur. Aucun nouveau raccourci. Les valeurs dynamiques utilisent un canal réseau facultatif, uniquement quand elles sont visibles.
 
 ## Balises
 
@@ -98,8 +98,40 @@ concernés. Le mod conserve le rendu et les événements de couleur Forge; les
 interfaces de mods qui dessinent elles-mêmes leur tooltip peuvent nécessiter
 une compatibilité spécifique.
 
+
+## Valeurs personnelles dynamiques (1.3.0)
+
+```yaml
+Lore:
+  - '&7Réserve d''âmes : &d[[TFOT:VALUE:tfot_test_souls]]&7/100'
+```
+
+La balise en ligne est remplacée par la variable entière personnelle de MythicMobs
+du joueur qui consulte le tooltip. Elle fonctionne dans toutes les pages et conserve
+la couleur du texte. Le NBT de l'item n'est jamais modifié. Une variable absente
+vaut zéro si le registre du joueur est disponible; une valeur indisponible affiche
+`?`. Un serveur sans le mod reste compatible avec les pages statiques.
+
+Pour cette fonctionnalité, installer le même JAR 1.3.0 sur le client et le serveur
+Mohist avec MythicMobs 5.13. La lecture se fait via le registre du caster joueur.
+Aucun autre mod ou plugin de compatibilité n'est modifié. Le serveur accepte
+uniquement les noms autorisés dans sa configuration de monde
+`serverconfig/tfot_dynamic_tooltips-server.toml` :
+
+```toml
+[values]
+allowedMythicVariables = ["tfot_test_souls"]
+```
+
+Aucune configuration client. La réserve du livre est autorisée par défaut.
+Le client demande les valeurs des balises visibles au maximum deux fois par
+seconde, par lot de huit noms; le serveur limite également les demandes par
+joueur et n'accepte jamais d'identifiant d'un autre joueur ni de scope global.
+Le cache est éphémère, expiré et vidé à chaque changement de connexion. Il n'y a
+aucune interrogation permanente des joueurs ni modification de leurs variables.
+
 ## Build
 
 Java 17, Gradle 8.7, Forge 47.4.0. `gradle build` exécute aussi les tests du parseur, de la priorité des touches et de la géométrie du tooltip. JAR disponible dans `build/libs/` et dans les artefacts GitHub Actions.
 
-Installation: placer uniquement sur le client dans `mods/`. Le serveur n'a pas besoin du mod. À valider en jeu avec les écrans et autres mods de TFOT.
+Installation : placer dans `mods/` côté client. Pour les valeurs dynamiques seulement, installer le même JAR côté serveur. À valider en jeu avec les écrans et autres mods de TFOT.
